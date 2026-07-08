@@ -20,13 +20,13 @@ The project brief asks to research "enterprise app design patterns" and apply th
 
 The patterns adopted here are the ones that pay for themselves at this scale:
 
-| Pattern | Why it's included | Why it's *not* gold-plated |
-|---|---|---|
-| **Layered architecture** (routes → controllers → services) | Separates "parse the HTTP request" from "do the business logic" from "talk to the LLM." This is the #1 pattern in production Express apps because it lets you unit-test business logic without spinning up an HTTP server, and it's the natural seam for adding a database in Phase 3 without touching controllers. | No repository layer yet — there's no database until Phase 3. Adding one now would be an abstraction with nothing to abstract. |
-| **Environment-based configuration** (`.env` + `config.js`) | API keys must never be hardcoded or committed. This is non-negotiable even in a toy project. | No config-management service, no secrets vault — a `.env` file read once at startup is the right amount of ceremony for one deploy target. |
-| **Centralized error handling middleware** | One place decides "what does an error response look like," instead of every route reinventing `res.status(500).json(...)`. This is what lets Phase 2's "handle malformed LLM output gracefully" requirement live in one function instead of scattered try/catches. | No custom error class hierarchy (e.g. `ValidationError extends AppError extends Error`) — a single `AppError` with a `statusCode` is enough for the ~3 error types this app actually has. |
-| **Input validation at the boundary** | The system only validates at the edge (the API request), trusting internal code after that — this is the same principle enterprise systems use to avoid validating the same data five times as it passes through layers. | No schema-validation library (e.g. Zod/Joi) in Phase 1 — a plain `if` check is enough for one field. Reconsider if the request body grows more fields. |
-| **Structured, schema-enforced LLM output** | This is the one place "enterprise-grade" isn't optional: an LLM that free-forms JSON in a bug-triage tool that other tooling might consume downstream is a reliability bug waiting to happen. Anthropic's Structured Outputs feature (`output_config.format`) constrains generation at the token level, so malformed JSON becomes structurally impossible rather than something you catch after the fact. | No retry-with-repair loop, no fallback model — the SDK's built-in retry (429/5xx, exponential backoff) plus schema enforcement covers the realistic failure modes for a single-user tool. |
+| Pattern                                                    | Why it's included                                                                                                                                                                                                                                                                                                                                                                                         | Why it's *not* gold-plated                                                                                                                                                                |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Layered architecture** (routes → controllers → services) | Separates "parse the HTTP request" from "do the business logic" from "talk to the LLM." This is the #1 pattern in production Express apps because it lets you unit-test business logic without spinning up an HTTP server, and it's the natural seam for adding a database in Phase 3 without touching controllers.                                                                                       | No repository layer yet — there's no database until Phase 3. Adding one now would be an abstraction with nothing to abstract.                                                             |
+| **Environment-based configuration** (`.env` + `config.js`) | API keys must never be hardcoded or committed. This is non-negotiable even in a toy project.                                                                                                                                                                                                                                                                                                              | No config-management service, no secrets vault — a `.env` file read once at startup is the right amount of ceremony for one deploy target.                                                |
+| **Centralized error handling middleware**                  | One place decides "what does an error response look like," instead of every route reinventing `res.status(500).json(...)`. This is what lets Phase 2's "handle malformed LLM output gracefully" requirement live in one function instead of scattered try/catches.                                                                                                                                        | No custom error class hierarchy (e.g. `ValidationError extends AppError extends Error`) — a single `AppError` with a `statusCode` is enough for the ~3 error types this app actually has. |
+| **Input validation at the boundary**                       | The system only validates at the edge (the API request), trusting internal code after that — this is the same principle enterprise systems use to avoid validating the same data five times as it passes through layers.                                                                                                                                                                                  | No schema-validation library (e.g. Zod/Joi) in Phase 1 — a plain `if` check is enough for one field. Reconsider if the request body grows more fields.                                    |
+| **Structured, schema-enforced LLM output**                 | This is the one place "enterprise-grade" isn't optional: an LLM that free-forms JSON in a bug-triage tool that other tooling might consume downstream is a reliability bug waiting to happen. Anthropic's Structured Outputs feature (`output_config.format`) constrains generation at the token level, so malformed JSON becomes structurally impossible rather than something you catch after the fact. | No retry-with-repair loop, no fallback model — the SDK's built-in retry (429/5xx, exponential backoff) plus schema enforcement covers the realistic failure modes for a single-user tool. |
 
 The throughline: **every pattern here is justified by a concrete failure mode or a concrete Phase 3 requirement, not by "that's what big companies do."**
 
@@ -34,14 +34,14 @@ The throughline: **every pattern here is justified by a concrete failure mode or
 
 ## 3. Tech stack (confirmed)
 
-| Layer | Choice | Notes |
-|---|---|---|
-| Frontend | React | Phase 3 |
-| Backend | Node.js + Express | Phase 1 |
-| LLM | Anthropic Claude API (`claude-opus-4-8`, via official `@anthropic-ai/sdk`) | Phase 2 |
-| Database | Supabase or MongoDB Atlas | Phase 3 only |
-| Deployment | Vercel (frontend) + Render (backend) | Phase 3 |
-| Version control | GitHub (public repo) | Ongoing |
+| Layer           | Choice                                                                      | Notes        |
+| --------------- | --------------------------------------------------------------------------- | ------------ |
+| Frontend        | React                                                                       | Phase 3      |
+| Backend         | Node.js + Express                                                           | Phase 1      |
+| LLM             | Anthropic Claude API (`claude-haiku-4-5`, via official `@anthropic-ai/sdk`) | Phase 2      |
+| Database        | Supabase or MongoDB Atlas                                                   | Phase 3 only |
+| Deployment      | Vercel (frontend) + Render (backend)                                        | Phase 3      |
+| Version control | GitHub (public repo)                                                        | Ongoing      |
 
 ---
 
@@ -114,9 +114,9 @@ AI Bug Triage System/
 }
 ```
 
-| Field | Type | Required | Validation |
-|---|---|---|---|
-| `bugReport` | string | yes | non-empty after trimming; reject with `400` otherwise |
+| Field       | Type   | Required | Validation                                            |
+| ----------- | ------ | -------- | ----------------------------------------------------- |
+| `bugReport` | string | yes      | non-empty after trimming; reject with `400` otherwise |
 
 **Response — `200 OK`:**
 ```json
@@ -128,19 +128,19 @@ AI Bug Triage System/
 }
 ```
 
-| Field | Type | Allowed values |
-|---|---|---|
-| `category` | string | `"ui"`, `"backend"`, `"performance"`, `"data"`, `"other"` |
-| `severity` | string | `"critical"`, `"high"`, `"medium"`, `"low"` |
-| `summary` | string | plain-English, 1–2 sentences |
-| `suggested_fix` | string | plain-English suggestion |
+| Field           | Type   | Allowed values                                            |
+| --------------- | ------ | --------------------------------------------------------- |
+| `category`      | string | `"ui"`, `"backend"`, `"performance"`, `"data"`, `"other"` |
+| `severity`      | string | `"critical"`, `"high"`, `"medium"`, `"low"`               |
+| `summary`       | string | plain-English, 1–2 sentences                              |
+| `suggested_fix` | string | plain-English suggestion                                  |
 
 **Response — error cases:**
 
-| Status | When | Body |
-|---|---|---|
-| `400` | `bugReport` missing or empty | `{ "error": "bugReport is required and cannot be empty." }` |
-| `500` | LLM call fails after retries, or any unhandled server error | `{ "error": "Something went wrong processing the bug report. Please try again." }` |
+| Status | When                                                        | Body                                                                               |
+| ------ | ----------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `400`  | `bugReport` missing or empty                                | `{ "error": "bugReport is required and cannot be empty." }`                        |
+| `500`  | LLM call fails after retries, or any unhandled server error | `{ "error": "Something went wrong processing the bug report. Please try again." }` |
 
 This contract is fixed as of Phase 1 and does not change in Phase 2 — Phase 2 only changes *how* the response body gets produced (hardcoded → LLM-generated), not its shape. This is the point of designing the contract before building the LLM integration.
 
