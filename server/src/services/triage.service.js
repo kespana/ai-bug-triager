@@ -50,7 +50,7 @@ Return only the structured JSON response.`;
 
 export async function triageBugReport(bugReport) {
   try {
-    const response = await client.messages.parse({
+    const response = await client.messages.create({
       model: 'claude-haiku-4-5-20251001',
       max_tokens: 1024,
       system: SYSTEM_PROMPT,
@@ -61,7 +61,10 @@ export async function triageBugReport(bugReport) {
         },
       ],
       output_config: {
-        format: TRIAGE_SCHEMA,
+        format: {
+          type: 'json_schema',
+          schema: TRIAGE_SCHEMA,
+        },
       },
     });
 
