@@ -2,7 +2,11 @@ import Anthropic from '@anthropic-ai/sdk';
 import config from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
 
-const client = new Anthropic({ apiKey: config.anthropicApiKey });
+const clientConfig = { apiKey: config.anthropicApiKey };
+if (config.anthropicBaseUrl) {
+  clientConfig.baseURL = config.anthropicBaseUrl;
+}
+const client = new Anthropic(clientConfig);
 
 const TRIAGE_SCHEMA = {
   type: 'object',
