@@ -38,7 +38,7 @@ jobs:
         run: npm install -g @usebruno/cli
 
       - name: Run Bruno tests
-        run: bru run --env ci
+        run: bru run --env ci --reporter-html results.html
         working-directory: tests/bruno
 
       - name: Upload test results
