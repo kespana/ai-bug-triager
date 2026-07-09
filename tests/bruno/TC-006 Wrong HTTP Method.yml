@@ -1,0 +1,38 @@
+info:
+  name: TC-006 Wrong HTTP Method
+  type: http
+  seq: 6
+
+http:
+  method: GET
+  url: http://localhost:3000/api/triage
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "bugReport": "When I click submit on the checkout page, nothing happens and the console shows a 500 error."
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // TC-006 Wrong HTTP Method
+
+        test("should not return 200", function () {
+          expect(res.getStatus()).to.not.equal(200);
+        });
+
+        test("should not crash the server", function () {
+          expect(res.getStatus()).to.be.within(400, 599);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

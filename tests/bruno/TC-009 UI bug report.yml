@@ -1,0 +1,39 @@
+info:
+  name: TC-009 UI bug report
+  type: http
+  seq: 9
+
+http:
+  method: POST
+  url: http://localhost:3000/api/triage
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "bugReport": "The footer on mobile Safari is misaligned and overlaps the content below it."
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // TC-008 UI bug report
+
+        test("should return 200", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("should categorize as ui", function () {
+          const data = res.getBody();
+          expect(data.category).to.equal("ui");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

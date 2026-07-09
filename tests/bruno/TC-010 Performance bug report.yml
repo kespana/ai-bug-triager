@@ -1,0 +1,39 @@
+info:
+  name: TC-010 Performance bug report
+  type: http
+  seq: 10
+
+http:
+  method: POST
+  url: http://localhost:3000/api/triage
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "bugReport": "The dashboard takes over 30 seconds to load when there are more than 1000 records."
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // TC-008 UI bug report
+
+        test("should return 200", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("should categorize as performance", function () {
+          const data = res.getBody();
+          expect(data.category).to.equal("performance");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

@@ -75,3 +75,13 @@ Analyzes a bug report and returns categorized triage results.
 - **`middleware/`** — Express middleware (error handling, etc.)
 - **`utils/`** — Shared utilities (e.g. `AppError` class)
 - **`config/`** — Configuration (environment variables)
+
+
+## API Tests
+
+Tests are written in Bruno and located in `tests/bruno/`.
+
+To run:
+1. Open Bruno and import the collection from `tests/bruno/`
+2. Select the `local` environment
+3. Run the collection

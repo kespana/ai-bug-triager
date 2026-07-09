@@ -1,0 +1,40 @@
+info:
+  name: TC-004 Whitespace Only
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: http://localhost:3000/api/triage
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "bugReport": "   "
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // TC-004 Whitespace Only
+
+        test("should return 400", function () {
+          expect(res.getStatus()).to.equal(400);
+        });
+
+        test("should return the correct error message", function () {
+          const data = res.getBody();
+          expect(data).to.have.property("error");
+          expect(data.error).to.equal("bugReport is required and cannot be empty.");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

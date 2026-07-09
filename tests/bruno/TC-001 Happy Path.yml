@@ -1,0 +1,62 @@
+info:
+  name: TC-001 Happy Path
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: http://localhost:3000/api/triage
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "bugReport": "When I click submit on the checkout page, nothing happens and the console shows a 500 error."
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // TC-001 Happy Path
+
+        // TC-001 Happy Path
+
+        test("should return 200", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("should return all four required fields", function () {
+          const data = res.getBody();
+          expect(data).to.have.property("category");
+          expect(data).to.have.property("severity");
+          expect(data).to.have.property("summary");
+          expect(data).to.have.property("suggested_fix");
+        });
+
+        test("should return valid category value", function () {
+          const data = res.getBody();
+          expect(["ui", "backend", "performance", "data", "other"]).to.include(data.category);
+        });
+
+        test("should return valid severity value", function () {
+          const data = res.getBody();
+          expect(["critical", "high", "medium", "low"]).to.include(data.severity);
+        });
+
+        test("should return non-empty strings for all fields", function () {
+          const data = res.getBody();
+          expect(data.category).to.be.a("string").and.not.empty;
+          expect(data.severity).to.be.a("string").and.not.empty;
+          expect(data.summary).to.be.a("string").and.not.empty;
+          expect(data.suggested_fix).to.be.a("string").and.not.empty;
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

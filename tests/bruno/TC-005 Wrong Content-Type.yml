@@ -1,0 +1,31 @@
+info:
+  name: TC-005 Wrong Content-Type
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: http://localhost:3000/api/triage
+  body:
+    type: json
+    data: |-
+      {
+        "bugReport": "When I click submit on the checkout page, nothing happens and the console shows a 500 error."
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // TC-005 Wrong Content-Type
+
+        test("should return 200 or 400 without crashing", function () {
+          expect(res.getStatus()).to.be.oneOf([200, 400]);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
