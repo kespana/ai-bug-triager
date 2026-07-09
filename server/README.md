@@ -14,11 +14,14 @@ Express.js backend for the AI-powered bug triage system. Implements layered arch
    cp .env.example .env
    ```
 
-3. Update `.env` with your settings (only `PORT` is required for Phase 1):
+3. Update `.env` with your settings:
    ```
    NODE_ENV=development
    PORT=3000
+   ANTHROPIC_API_KEY=your_api_key_here
    ```
+   
+   **Note:** `ANTHROPIC_API_KEY` is required to run the server (Phase 2 onwards). Get your API key from [Anthropic Console](https://console.anthropic.com).
 
 ## Running
 
@@ -68,7 +71,7 @@ Analyzes a bug report and returns categorized triage results.
 
 - **`routes/`** — HTTP endpoint definitions
 - **`controllers/`** — Request/response parsing and validation
-- **`services/`** — Business logic (Phase 1: hardcoded response; Phase 2: LLM integration)
+- **`services/`** — Business logic (Phase 2: LLM integration via Anthropic Claude API with Structured Outputs)
 - **`middleware/`** — Express middleware (error handling, etc.)
 - **`utils/`** — Shared utilities (e.g. `AppError` class)
 - **`config/`** — Configuration (environment variables)
