@@ -2,6 +2,8 @@ info:
   name: TC-008 Backend bug report
   type: http
   seq: 8
+  tags:
+    - live
 
 http:
   method: POST

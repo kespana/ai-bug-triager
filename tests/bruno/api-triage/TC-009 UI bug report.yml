@@ -2,6 +2,8 @@ info:
   name: TC-009 UI bug report
   type: http
   seq: 9
+  tags:
+    - live
 
 http:
   method: POST

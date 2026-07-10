@@ -38,7 +38,10 @@ jobs:
         run: npm install -g @usebruno/cli
 
       - name: Run Bruno tests
-        run: bru run --env ci --reporter-html results.html
+        # Tests tagged "live" call the Anthropic relay, which blocks GitHub
+        # Actions IPs with a Cloudflare challenge. Exclude them in CI; run the
+        # full suite locally with `bru run --env ci`.
+        run: bru run --env ci --exclude-tags live --reporter-html results.html
         working-directory: tests/bruno
 
       - name: Print server logs
