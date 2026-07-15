@@ -38,10 +38,9 @@ jobs:
         run: npm install -g @usebruno/cli
 
       - name: Run Bruno tests
-        # Tests tagged "live" call the Anthropic gateway. Excluded from routine
-        # CI to keep runs fast, free, and deterministic; run the full suite
-        # locally with `bru run --env ci`.
-        run: bru run --env ci --exclude-tags live --reporter-html results.html
+        # Runs the full suite, including "live" tests that call the Anthropic
+        # gateway (gateway.sei.moe), which is reachable from GitHub Actions.
+        run: bru run --env ci --reporter-html results.html
         working-directory: tests/bruno
 
       - name: Print server logs
