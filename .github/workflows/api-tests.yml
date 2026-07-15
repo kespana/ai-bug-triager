@@ -38,10 +38,9 @@ jobs:
         run: npm install -g @usebruno/cli
 
       - name: Run Bruno tests
-        # Tests tagged "live" call the Anthropic relay, which blocks GitHub
-        # Actions IPs with a Cloudflare challenge. Exclude them in CI; run the
-        # full suite locally with `bru run --env ci`.
-        run: bru run --env ci --exclude-tags live --reporter-html results.html
+        # TEMP: running the FULL suite (incl. live tests) to validate the new
+        # gateway.sei.moe gateway from CI. Revert to --exclude-tags live after.
+        run: bru run --env ci --reporter-html results.html
         working-directory: tests/bruno
 
       - name: Print server logs
