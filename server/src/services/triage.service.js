@@ -2,11 +2,20 @@ import Anthropic from '@anthropic-ai/sdk';
 import config from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
 
+// Budgeted against the deployment, not just the gateway. Vercel functions are
+// killed at 60s on the Hobby plan, and a kill mid-request surfaces as a blank
+// platform error rather than the API's own message. Worst case here is
+// 2 attempts x 20s plus a retry backoff — roughly 41s, which leaves room to
+// fail with a real JSON error the frontend can display.
+//
+// The previous 3 retries at 30s each could reach two minutes, which was fine on
+// a long-lived server and is not survivable on a function. A gateway stall now
+// fails fast instead of hanging a spinner the user is watching.
 const clientConfig = {
   apiKey: config.anthropicApiKey,
-  // The relay returns intermittent 503s; retry a few times before giving up.
-  maxRetries: 3,
-  timeout: 30000,
+  // The relay returns intermittent 503s; one retry covers a transient blip.
+  maxRetries: 1,
+  timeout: 20000,
 };
 if (config.anthropicBaseUrl) {
   clientConfig.baseURL = config.anthropicBaseUrl;
