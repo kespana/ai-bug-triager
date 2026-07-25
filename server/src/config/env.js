@@ -23,13 +23,14 @@ if (config.nodeEnv === 'production' && !config.anthropicApiKey) {
   throw new Error('ANTHROPIC_API_KEY environment variable is required in production');
 }
 
-// Not fatal — the API still serves same-origin and server-to-server callers —
-// but a deployed frontend on another origin will be blocked by the browser, and
-// that failure is otherwise invisible from the server side.
+// Informational, and expected in the single-deployment layout where the
+// frontend ships from this same origin. It only indicates a problem if a
+// frontend is deployed somewhere else, in which case the browser would reject
+// its responses and nothing on this side would say why.
 if (config.nodeEnv === 'production' && config.corsOrigins.length === 0) {
-  console.warn(
-    'CORS_ORIGIN is not set. Browser requests from a separately deployed ' +
-      'frontend will be blocked.'
+  console.info(
+    'CORS_ORIGIN is not set; accepting same-origin requests only. ' +
+      'Expected when the frontend is served from this deployment.'
   );
 }
 

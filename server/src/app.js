@@ -1,7 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import config from './config/env.js';
-import { createOriginCheck } from './config/cors.js';
+import { createCorsDelegate } from './config/cors.js';
 import { triageRouter } from './routes/triage.routes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
@@ -28,7 +28,7 @@ app.get('/health', (req, res) => {
 // the single-deployment setup it is a no-op, because the browser never makes a
 // cross-origin request. Kept so splitting the two back apart stays a config
 // change rather than a code change.
-app.use(cors({ origin: createOriginCheck(config) }));
+app.use(cors(createCorsDelegate(config)));
 
 app.use('/api', triageRouter);
 
