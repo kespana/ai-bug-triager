@@ -1,0 +1,10 @@
+/* The one raised surface in the design system. Four components sit on it, so
+   it lives in a shared module and is pulled in with CSS Modules `composes`
+   rather than being restated in each file. Everything else about those
+   components stays scoped to their own stylesheet. */
+.card {
+  background: var(--surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--card-shadow);
+  transition: background-color 0.3s ease-in-out;
+}

@@ -1,0 +1,56 @@
+.item {
+  position: relative;
+}
+
+/* Separator between rows only, inset to line up with the title text rather
+   than running the full width of the card. */
+.item + .item::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 0;
+  height: 1px;
+  background: var(--separator);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 16px;
+  text-align: left;
+  transition: background-color 0.15s linear;
+}
+
+.row:hover {
+  background: rgba(var(--overlay-rgb), 0.04);
+}
+
+.row:active {
+  background: rgba(var(--overlay-rgb), 0.08);
+  transition: none;
+}
+
+.row[aria-current='true'] {
+  background: rgba(var(--overlay-rgb), 0.06);
+}
+
+/* min-width: 0 is what allows the ellipsis — without it a flex item refuses to
+   shrink below its content's intrinsic width and pushes the badge off the row. */
+.title {
+  flex: 1;
+  min-width: 0;
+  font-size: 17px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chevron {
+  flex: none;
+  display: block;
+  color: var(--label-tertiary);
+}

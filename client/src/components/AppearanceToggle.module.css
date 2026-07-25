@@ -1,0 +1,20 @@
+.toggle {
+  flex: none;
+  width: var(--hit-target);
+  height: var(--hit-target);
+  border-radius: var(--radius-control);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--label-secondary);
+  transition: background-color 0.15s linear, color 0.15s linear;
+}
+
+.toggle:hover {
+  background: rgba(var(--overlay-rgb), 0.05);
+  color: var(--label);
+}
+
+.toggle:active {
+  background: rgba(var(--overlay-rgb), 0.09);
+}

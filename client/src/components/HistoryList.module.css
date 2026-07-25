@@ -1,0 +1,22 @@
+.section {
+  margin-top: 32px;
+}
+
+.heading {
+  margin: 0;
+  padding: 0 16px 8px;
+  font-size: 13px;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--label-secondary);
+}
+
+.list {
+  composes: card from '../styles/card.module.css';
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  /* Clips the first and last rows' hover fill to the card's rounded corners. */
+  overflow: hidden;
+}

@@ -1,0 +1,60 @@
+.wrapper {
+  margin-top: 16px;
+}
+
+.dropzone {
+  width: 100%;
+  min-height: 200px;
+  border-radius: var(--radius-control);
+  border: 1.5px dashed var(--separator);
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.dropzone:hover {
+  border-color: var(--label-tertiary);
+}
+
+.dropzone[data-dragging='true'] {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+}
+
+/* Children ignore pointer events so dragging across the icon or the label does
+   not fire dragleave on the dropzone itself. Without this the hover state
+   flickers as the cursor crosses each child. */
+.dropzone > * {
+  pointer-events: none;
+}
+
+.icon {
+  color: var(--label-tertiary);
+  display: block;
+}
+
+.prompt {
+  font-size: 15px;
+  color: var(--label-secondary);
+}
+
+.fileName {
+  font-size: 13px;
+  color: var(--label-tertiary);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.error {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--severity-critical-label);
+}
