@@ -2,11 +2,20 @@ import Anthropic from '@anthropic-ai/sdk';
 import config from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
 
+// Budgeted against the deployment, not just the gateway. Vercel functions are
+// killed at 60s on the Hobby plan, and a kill mid-request surfaces as a blank
+// platform error rather than the API's own message. Worst case here is
+// 2 attempts x 20s plus a retry backoff — roughly 41s, which leaves room to
+// fail with a real JSON error the frontend can display.
+//
+// The previous 3 retries at 30s each could reach two minutes, which was fine on
+// a long-lived server and is not survivable on a function. A gateway stall now
+// fails fast instead of hanging a spinner the user is watching.
 const clientConfig = {
   apiKey: config.anthropicApiKey,
-  // The relay returns intermittent 503s; retry a few times before giving up.
-  maxRetries: 3,
-  timeout: 30000,
+  // The relay returns intermittent 503s; one retry covers a transient blip.
+  maxRetries: 1,
+  timeout: 20000,
 };
 if (config.anthropicBaseUrl) {
   clientConfig.baseURL = config.anthropicBaseUrl;
@@ -30,18 +39,22 @@ Respond with ONLY a single raw JSON object. Do NOT wrap it in markdown code fenc
 - "summary": a 1-2 sentence plain-English summary
 - "suggested_fix": a plain-English suggestion for fixing the issue
 
-For severity:
+For category — WHICH PART of the system is at fault:
+- "ui": Frontend/UI/rendering issue
+- "backend": Server-side, API, logic issue
+- "performance": Latency, memory, throughput
+- "data": Data corruption, loss, or integrity
+- "other": Doesn't fit above
+
+For severity — HOW URGENT it is:
 - "critical": System down, all users blocked, data loss risk
 - "high": Core feature broken, many users affected
 - "medium": Feature partially broken, some users affected
 - "low": Minor issue, cosmetic, edge case, or limited impact
 
-For category:
-- "ui": Frontend/UI/rendering issue
-- "backend": Server-side, API, logic issue
-- "performance": Latency, memory, throughput
-- "data": Data corruption, loss, or integrity
-- "other": Doesn't fit above`;
+"category" and "severity" are independent fields drawn from different lists.
+Never put a severity value such as "critical" into "category". Even for the most
+urgent report, "category" must still be one of ${CATEGORIES.map((c) => `"${c}"`).join(', ')}.`;
 
 const GENERIC_ERROR = 'Something went wrong processing the bug report. Please try again.';
 
@@ -92,7 +105,16 @@ function validateTriage(data) {
   };
 }
 
-export async function triageBugReport(bugReport) {
+// Model output is stochastic, so a well-formed request can still come back with
+// the wrong shape — observed in practice as `"category": "critical"`, a severity
+// value placed in the category field on a maximally-urgent report. One clean
+// retry recovers from that; the alternative is turning a transient wobble into a
+// user-facing 500. Network-level retries are separate and handled by the SDK's
+// own maxRetries.
+const MAX_SHAPE_ATTEMPTS = 2;
+
+/** One request/parse cycle. Throws on a bad shape so the caller can retry. */
+async function attemptTriage(bugReport) {
   let response;
   try {
     response = await client.messages.create({
@@ -103,6 +125,8 @@ export async function triageBugReport(bugReport) {
     });
   } catch (error) {
     console.error('LLM request failed:', error.status, error.message);
+    // A transport failure is not a shape problem; give up rather than retry on
+    // top of the SDK's retries.
     throw new AppError(GENERIC_ERROR, 500);
   }
 
@@ -123,11 +147,27 @@ export async function triageBugReport(bugReport) {
   }
 
   try {
-    const parsed = extractJson(textBlock.text);
-    return validateTriage(parsed);
+    return validateTriage(extractJson(textBlock.text));
   } catch (error) {
-    console.error('Failed to parse triage JSON:', error.message);
+    console.error('Invalid triage output:', error.message);
     console.error('Raw text block was:', textBlock.text);
-    throw new AppError(GENERIC_ERROR, 500);
+    throw error;
+  }
+}
+
+export async function triageBugReport(bugReport) {
+  for (let attempt = 1; attempt <= MAX_SHAPE_ATTEMPTS; attempt += 1) {
+    try {
+      return await attemptTriage(bugReport);
+    } catch (error) {
+      // AppError means the call itself failed — retrying will not help.
+      if (error instanceof AppError) throw error;
+
+      if (attempt === MAX_SHAPE_ATTEMPTS) {
+        console.error(`Triage failed after ${MAX_SHAPE_ATTEMPTS} attempts.`);
+        throw new AppError(GENERIC_ERROR, 500);
+      }
+      console.error(`Retrying triage (attempt ${attempt + 1}/${MAX_SHAPE_ATTEMPTS})…`);
+    }
   }
 }

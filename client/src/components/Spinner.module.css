@@ -1,0 +1,36 @@
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spinner {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  /* Three-quarters of the ring is faint, one quarter solid — the contrast is
+     what makes the rotation readable. */
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+  animation: spin 0.7s linear infinite;
+}
+
+/* The reduced-motion rule in global.css collapses animation duration to near
+   zero, which would freeze the ring. Fall back to a slow fade instead. */
+@media (prefers-reduced-motion: reduce) {
+  @keyframes pulse {
+    0%,
+    100% {
+      opacity: 0.4;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+
+  .spinner {
+    animation: pulse 1.4s ease-in-out infinite !important;
+    animation-duration: 1.4s !important;
+  }
+}

@@ -1,0 +1,41 @@
+.banner {
+  composes: card from '../styles/card.module.css';
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  /* Tinted with the critical colour, but the icon and the wording carry the
+     meaning — the tint alone never has to be understood. */
+  background: var(--severity-critical-fill);
+}
+
+.icon {
+  flex: none;
+  display: block;
+  color: var(--severity-critical-label);
+  margin-top: 1px;
+}
+
+.message {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--label);
+  text-wrap: pretty;
+}
+
+.dismiss {
+  flex: none;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--accent);
+  border-radius: 6px;
+  padding: 2px 4px;
+}
+
+.dismiss:hover {
+  opacity: 0.75;
+}

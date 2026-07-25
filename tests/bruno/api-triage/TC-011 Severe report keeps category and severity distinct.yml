@@ -1,0 +1,61 @@
+info:
+  name: TC-011 Severe report keeps category and severity distinct
+  type: http
+  seq: 11
+  tags:
+    - live
+
+http:
+  method: POST
+  url: http://localhost:3000/api/triage
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "bugReport": "Checkout page hangs indefinitely on the payment step for all users. Orders are being charged but never recorded in the database, so customers are billed with no order created. Started roughly 20 minutes ago."
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // TC-011 Severe report keeps category and severity distinct
+        //
+        // Regression guard. This report previously returned a 500: the model
+        // answered `"category": "critical"` — a severity value in the category
+        // field — and validateTriage correctly rejected it. The system prompt
+        // defined severity before category while the keys were ordered the other
+        // way, and on a maximally-urgent report the model anchored on "critical"
+        // for both fields.
+        //
+        // The assertion that matters is that category stays inside its own enum.
+
+        test("should return 200", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("category must be a valid category, never a severity value", function () {
+          const data = res.getBody();
+          expect(["ui", "backend", "performance", "data", "other"]).to.include(data.category);
+        });
+
+        test("should grade a billing-without-order failure as critical", function () {
+          const data = res.getBody();
+          expect(data.severity).to.equal("critical");
+        });
+
+        test("should return all four fields populated", function () {
+          const data = res.getBody();
+          expect(data.summary).to.be.a("string").and.not.empty;
+          expect(data.suggested_fix).to.be.a("string").and.not.empty;
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

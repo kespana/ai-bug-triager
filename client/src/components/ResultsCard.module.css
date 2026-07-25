@@ -1,0 +1,138 @@
+@keyframes cardIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes rowIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.card {
+  composes: card from '../styles/card.module.css';
+  animation: cardIn 0.45s cubic-bezier(0.32, 1.16, 0.5, 1) both;
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+}
+
+.title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.timestamp {
+  flex: none;
+  font-size: 13px;
+  color: var(--label-secondary);
+}
+
+.fields {
+  margin: 0;
+}
+
+/* Every row draws its own hairline above itself, which puts one under the
+   header and one between each pair, but none below the last row.
+
+   The separator is a pseudo-element rather than a border because it has to be
+   inset from the left to line up with the text, per the design system. A
+   border-bottom would run the full width of the card. */
+.inlineRow,
+.stackedRow {
+  position: relative;
+  animation: rowIn 0.4s cubic-bezier(0.32, 1.16, 0.5, 1) both;
+}
+
+.inlineRow::before,
+.stackedRow::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 0;
+  height: 1px;
+  background: var(--separator);
+}
+
+/* Staggered entrance: each row lands just after the one above it. */
+.fields > *:nth-child(1) {
+  animation-delay: 0.04s;
+}
+.fields > *:nth-child(2) {
+  animation-delay: 0.08s;
+}
+.fields > *:nth-child(3) {
+  animation-delay: 0.12s;
+}
+.fields > *:nth-child(4) {
+  animation-delay: 0.16s;
+}
+
+.inlineRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  min-height: var(--hit-target);
+}
+
+.stackedRow {
+  padding: 14px 16px;
+}
+
+.stackedRow:last-child {
+  padding-bottom: 18px;
+}
+
+.label {
+  font-size: 17px;
+  color: var(--label-secondary);
+}
+
+.value {
+  margin: 0;
+  flex: none;
+}
+
+.prose {
+  margin: 6px 0 0;
+  font-size: 17px;
+  line-height: 1.4;
+  text-wrap: pretty;
+  /* A long stack trace or URL in a summary must not widen the column. */
+  overflow-wrap: anywhere;
+}
+
+/* Category is a neutral chip: it carries no severity meaning, so it must not
+   borrow a semantic colour. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: var(--radius-badge);
+  background: var(--fill-track);
+  color: var(--label);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}

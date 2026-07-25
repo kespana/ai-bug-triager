@@ -1,0 +1,81 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-badge);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Palette. The fill is the severity colour at 15%; the label token is the
+   contrast-checked text colour drawn on top of it. Selecting on a data
+   attribute keeps every colour decision in CSS — the component only passes
+   through the value it was given. */
+.badge[data-severity='critical'] {
+  background: var(--severity-critical-fill);
+  color: var(--severity-critical-label);
+}
+
+.badge[data-severity='high'] {
+  background: var(--severity-high-fill);
+  color: var(--severity-high-label);
+}
+
+.badge[data-severity='medium'] {
+  background: var(--severity-medium-fill);
+  color: var(--severity-medium-label);
+}
+
+.badge[data-severity='low'] {
+  background: var(--severity-low-fill);
+  color: var(--severity-low-label);
+}
+
+/* Fallback for a value outside the documented enum. */
+.badge[data-severity='unknown'] {
+  background: var(--fill-track);
+  color: var(--label-secondary);
+}
+
+.badge[data-size='md'] {
+  gap: 7px;
+  font-size: 15px;
+  padding: 5px 10px;
+}
+
+.badge[data-size='sm'] {
+  gap: 6px;
+  font-size: 13px;
+  padding: 3px 8px;
+}
+
+.dot {
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.badge[data-size='md'] .dot {
+  width: 8px;
+  height: 8px;
+}
+
+.badge[data-size='sm'] .dot {
+  width: 7px;
+  height: 7px;
+}
+
+@keyframes badgePulse {
+  0% {
+    transform: scale(0.9);
+  }
+  55% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.badge[data-pulse='true'] {
+  animation: badgePulse 0.4s cubic-bezier(0.32, 1.32, 0.5, 1) both;
+}

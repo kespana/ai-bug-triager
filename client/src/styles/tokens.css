@@ -1,0 +1,117 @@
+/* ---------------------------------------------------------------------------
+ * Design tokens.
+ *
+ * Every colour, radius and elevation in the app resolves through a variable
+ * defined here. Components never hard-code a hex value, which is what makes
+ * light/dark a single attribute flip on <html> rather than per-component work.
+ *
+ * The `data-appearance` attribute is always the RESOLVED value ("light" or
+ * "dark"), never "system". The inline script in index.html resolves the user's
+ * preference before first paint; useAppearance keeps it in sync afterwards.
+ * ------------------------------------------------------------------------- */
+
+:root[data-appearance='light'] {
+  /* Surfaces */
+  --bg: #f2f2f7;
+  --surface: #ffffff;
+
+  /* Labels — Apple's three-tier label hierarchy */
+  --label: #000000;
+  --label-secondary: rgba(60, 60, 67, 0.6);
+  --label-tertiary: rgba(60, 60, 67, 0.3);
+
+  /* Structure */
+  --separator: rgba(60, 60, 67, 0.29);
+  --fill-inset: rgba(120, 120, 128, 0.08);
+  --fill-track: rgba(118, 118, 128, 0.12);
+  --thumb: #ffffff;
+  --thumb-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 1px 1px rgba(0, 0, 0, 0.04);
+  --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.04);
+
+  /* Neutral overlay used for hover/press states; RGB triplet so components can
+     pick their own alpha. Inverts in dark mode. */
+  --overlay-rgb: 0, 0, 0;
+
+  /* Accent — primary button and focus rings ONLY, per the design system. */
+  --accent: #007aff;
+  --accent-ring: rgba(0, 122, 255, 0.4);
+  --accent-wash: rgba(0, 122, 255, 0.08);
+
+  /* Severity.
+     `-fill` is the specified colour at 15%, used as the badge background.
+     `-label` is the text/dot colour drawn on top of that fill.
+
+     NOTE — deliberate deviation from the brief; see docs/adr/0001. The brief
+     says the badge label uses the full-strength colour. On these near-white
+     fills none of the four vivid iOS colours reach WCAG AA at 15px —
+     systemYellow #FFCC00 measures about 1.4:1.
+
+     The labels below are derived from Apple's "Accessible (Light)" system
+     colours, then darkened where needed. Apple's variants are tuned against a
+     white background; our fill is a 15% tint, which is darker and eats the
+     margin. Ratios measured against each badge's OWN fill, not against white:
+       critical #c00015 on #ffe2e0 -> 5.28:1
+       high     #c93400 on #ffefd9 -> 4.68:1
+       medium   #a05a00 on #fff7d9 -> 4.95:1
+       low      #1b7a32 on #e1f7e6 -> 4.79:1
+     The fills stay exactly as specified. */
+  --severity-critical-fill: rgba(255, 59, 48, 0.15);
+  --severity-critical-label: #c00015;
+  --severity-high-fill: rgba(255, 149, 0, 0.15);
+  --severity-high-label: #c93400;
+  --severity-medium-fill: rgba(255, 204, 0, 0.15);
+  --severity-medium-label: #a05a00;
+  --severity-low-fill: rgba(52, 199, 89, 0.15);
+  --severity-low-label: #1b7a32;
+}
+
+:root[data-appearance='dark'] {
+  --bg: #000000;
+  --surface: #1c1c1e;
+
+  --label: #ffffff;
+  --label-secondary: rgba(235, 235, 245, 0.6);
+  --label-tertiary: rgba(235, 235, 245, 0.3);
+
+  --separator: rgba(84, 84, 88, 0.65);
+  --fill-inset: rgba(118, 118, 128, 0.18);
+  --fill-track: rgba(118, 118, 128, 0.24);
+  --thumb: #636366;
+  --thumb-shadow: none;
+  --card-shadow: none;
+
+  --overlay-rgb: 255, 255, 255;
+
+  --accent: #0a84ff;
+  --accent-ring: rgba(10, 132, 255, 0.5);
+  --accent-wash: rgba(10, 132, 255, 0.12);
+
+  /* Dark mode mostly clears AA on the full-strength colours, but critical does
+     not: #ff453a on its own fill measures 4.23:1. It uses Apple's "Accessible
+     (Dark)" red instead, at 5.10:1. Ratios against each badge's own fill:
+       critical #ff6961 -> 5.10:1
+       high     #ff9f0a -> 6.24:1
+       medium   #ffd60a -> 8.33:1
+       low      #30d158 -> 6.35:1 */
+  --severity-critical-fill: rgba(255, 69, 58, 0.15);
+  --severity-critical-label: #ff6961;
+  --severity-high-fill: rgba(255, 159, 10, 0.15);
+  --severity-high-label: #ff9f0a;
+  --severity-medium-fill: rgba(255, 214, 10, 0.15);
+  --severity-medium-label: #ffd60a;
+  --severity-low-fill: rgba(48, 209, 88, 0.15);
+  --severity-low-label: #30d158;
+}
+
+:root {
+  /* Corner radii, fixed across appearances. */
+  --radius-card: 12px;
+  --radius-control: 10px;
+  --radius-badge: 8px;
+
+  /* Apple's minimum comfortable hit target. */
+  --hit-target: 44px;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue',
+    system-ui, sans-serif;
+}
