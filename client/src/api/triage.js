@@ -8,8 +8,11 @@
  * no component ever has to reason about HTTP status codes.
  */
 
-// Empty string => same-origin requests, which the Vite dev proxy forwards to
-// Express. In deployed environments this is the backend's public origin.
+// Empty string => same-origin requests. That is correct in both environments,
+// for different reasons: locally the Vite dev proxy forwards /api to Express,
+// and in production the API is a function on the same Vercel deployment. The
+// variable exists so the API can be moved to its own host without a code
+// change — set it to that host's origin and add CORS_ORIGIN on the server.
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '';
 
 /** An error whose `message` is intended to be shown directly to the user. */

@@ -1,142 +1,122 @@
 # Deployment
 
-Backend on Render, frontend on Vercel. They are separate deployments on
-different origins, which is why the API needs a CORS allowlist.
+Frontend and API deploy together as a single Vercel project.
 
 ```
-Browser ──> Vercel (client/, static build) ──> Render (server/, Express) ──> Anthropic gateway
+Browser ──> Vercel ─┬─> client/dist       static React build
+                    └─> /api/triage       function wrapping the Express app
+                                            └──> Anthropic gateway
 ```
 
-**Do the parts in order.** Vercel needs Render's URL, and Render needs Vercel's
-URL, so one of them has to go first — Render.
+Because both are served from one origin, the browser never makes a
+cross-origin request. There is no CORS to configure and no second host to keep
+running.
 
 ---
 
-## Before you start
+## How one repo produces both
 
-The repository does **not** contain a `.env` file; it is gitignored. Every
-secret and setting has to be entered in the Render and Vercel dashboards. You
-will need the same `ANTHROPIC_API_KEY` and `ANTHROPIC_BASE_URL` values that are
-in your local `server/.env`.
+`server/src/app.js` builds the Express application and exports it without
+starting it. Two things consume that export:
 
-Both apps are pinned to Node 22 (`.nvmrc` in `server/` and `client/`, plus
-`engines.node` in both `package.json` files). The hosts read these, so you
-should not need to set a Node version by hand.
+| Consumer | Purpose |
+| --- | --- |
+| `server/src/index.js` | Binds it to a port. Local development and CI. |
+| `api/triage.js` | Hands it to Vercel as a function. Production. |
+
+An Express app is already a `(request, response)` handler, so Vercel can invoke
+it directly. There is one implementation of the API, not two that have to be
+kept in step — and the Bruno suite still tests it by starting a real server, so
+CI is unchanged by the deployment shape.
+
+Vercel's filesystem routing maps `api/triage.js` to the `/api/triage` path,
+which is the route the Express app already declares. No rewrite rules involved.
+
+### Files that drive the build
+
+| File | Role |
+| --- | --- |
+| `vercel.json` | Install both packages, build the client, expose `api/`, set the function timeout |
+| `package.json` (root) | Exists for the deployment, not for dependencies. `type: module` is required, otherwise Node reads `api/triage.js` as CommonJS and its `import` fails |
+| `.vercelignore` | Keeps tests and docs out of the upload |
+
+Dependencies stay in `client/package.json` and `server/package.json`. The root
+manifest deliberately declares none.
 
 ---
 
-## Part 1 — Backend on Render
+## One-time setup
 
-Create a **New → Web Service** and connect the `kespana/ai-bug-triager` repo.
+In the Vercel project:
 
 | Setting | Value |
 | --- | --- |
-| Root Directory | `server` |
-| Runtime | Node |
-| Build Command | `npm ci` |
-| Start Command | `npm start` |
-| Health Check Path | `/health` |
+| Root Directory | **empty** — the repository root |
+| Framework Preset | Other |
+| Build / Install / Output | leave blank; `vercel.json` supplies them |
 
-Root Directory is the one people miss. Without it Render builds the repository
-root, finds no `package.json`, and fails — the same trap as Vercel.
+> If you previously set Root Directory to `client`, **clear it**. The build now
+> starts from the repository root so that `api/` and `server/` are visible.
+> Leaving it set means Vercel never sees the API and every request to
+> `/api/triage` falls through to the static 404 page.
 
 ### Environment variables
 
-Add these under **Environment**:
+Under **Settings → Environment Variables**:
 
 | Key | Value |
 | --- | --- |
-| `NODE_ENV` | `production` |
 | `ANTHROPIC_API_KEY` | your key |
 | `ANTHROPIC_BASE_URL` | your gateway URL |
+| `NODE_ENV` | `production` |
 
-Leave `CORS_ORIGIN` out for now — it is added in Part 3, once the Vercel URL is
-confirmed.
+The repository contains no `.env` file — it is gitignored — so these must be
+entered here.
 
-> **Do not set `PORT`.** Render assigns one and passes it in. The server reads
-> `process.env.PORT` and falls back to 3000 only for local use.
+Do **not** set `VITE_API_BASE_URL`. Empty means same-origin, which is what this
+layout wants. Setting it points the browser at some other host.
 
-`NODE_ENV=production` is not cosmetic. It makes the server refuse to boot
-without an API key, rather than starting up and failing on the first request.
+Do **not** set `CORS_ORIGIN`. Nothing is cross-origin. The allowlist code stays
+in the server so that splitting the API onto its own host later is a
+configuration change rather than a rewrite.
 
-### Confirm it works
+---
 
-Deploy, then from your own machine:
+## Deploy and verify
+
+Push to the branch Vercel is watching, then:
 
 ```bash
-curl -s https://YOUR-SERVICE.onrender.com/health
+curl -s -X POST https://YOUR-APP.vercel.app/api/triage -H 'Content-Type: application/json' -d '{"bugReport":"Login button does nothing on the settings page."}'
 ```
 
-Expect `{"status":"ok"}`. Then check the API itself:
+Expect JSON with `category`, `severity`, `summary`, `suggested_fix`. Then open
+the site and submit a report through the UI.
 
-```bash
-curl -s -X POST https://YOUR-SERVICE.onrender.com/api/triage -H 'Content-Type: application/json' -d '{"bugReport":"Login button does nothing on the settings page."}'
+---
+
+## The 60-second ceiling
+
+Vercel functions are killed at 60s on the Hobby plan (300s on Pro). This is the
+one constraint the single-deployment layout introduces, and the Anthropic client
+is configured around it:
+
+```js
+maxRetries: 1,
+timeout: 20000,
 ```
 
-Expect a JSON object with `category`, `severity`, `summary`, `suggested_fix`.
+Worst case is two attempts plus backoff — roughly 41s, comfortably inside the
+budget, leaving room to return a real JSON error the frontend can display. A
+kill at 60s would instead surface as an opaque platform error.
 
-If you are on Render's free tier the service sleeps after inactivity, so the
-first request after a quiet period can take **up to a minute**. That is a cold
-start, not a failure.
+Typical requests complete in about 4s. The previous settings (3 retries at 30s)
+could reach two minutes, which was survivable on a long-lived server and is not
+on a function.
 
-Note that these two commands succeed even with no CORS configured — `curl`
-sends no `Origin` header, so CORS does not apply. CORS only ever affects
-browsers. This is worth remembering when debugging: *the API working in `curl`
-tells you nothing about whether the browser will accept it.*
-
----
-
-## Part 2 — Frontend on Vercel
-
-The project should already have **Root Directory** set to `client`. If the site
-returns a 404, that is what is missing.
-
-Add one environment variable under **Settings → Environment Variables**:
-
-| Key | Value |
-| --- | --- |
-| `VITE_API_BASE_URL` | `https://YOUR-SERVICE.onrender.com` |
-
-No trailing slash. The client appends `/api/triage` itself.
-
-> **Redeploy after saving this.** Vite substitutes `VITE_*` variables at *build*
-> time, baking the value into the JavaScript bundle. Adding the variable to an
-> already-built deployment changes nothing at all. Use **Deployments → ⋯ →
-> Redeploy** on the latest one.
-
-Leaving it unset makes the app request `/api/triage` on its own origin. Vercel
-has no such route, so it returns its HTML 404 page, and the app reports *"The
-server returned an unexpected response"* — that message is the signature of this
-exact mistake.
-
----
-
-## Part 3 — Let the browser through (CORS)
-
-Back on Render, add:
-
-| Key | Value |
-| --- | --- |
-| `CORS_ORIGIN` | `https://ai-bug-triager.vercel.app,https://ai-bug-triager-*-krisels-projects.vercel.app` |
-
-Comma-separated, no spaces. Two entries:
-
-1. The **production** domain — use the stable one, not a per-deployment hash URL,
-   which changes on every deploy.
-2. A **preview** pattern. The `*` matches exactly one DNS label, so it covers
-   Vercel's per-deployment subdomains without allowing every `*.vercel.app` site
-   to call the API. Drop this entry if you do not need previews to work.
-
-Substitute your actual project and account slugs. Render restarts on save.
-
----
-
-## Part 4 — Verify end to end
-
-Open the Vercel URL and submit a bug report. You should get a result card.
-
-Check the browser console (F12) if not — CORS failures appear there explicitly,
-and they never appear in `curl`.
+If genuine responses start exceeding 20s, raise `timeout` and lower
+`maxRetries` so that `(maxRetries + 1) × timeout` stays under 60s. Both live in
+`server/src/services/triage.service.js`.
 
 ---
 
@@ -144,17 +124,33 @@ and they never appear in `curl`.
 
 | Symptom | Cause |
 | --- | --- |
-| `404: NOT_FOUND` on Vercel | Root Directory not set to `client` |
-| "The server returned an unexpected response" | `VITE_API_BASE_URL` unset, or set but not redeployed — the app is calling Vercel instead of Render |
-| "Could not reach the triage service" | Render service down, asleep, or the URL is wrong |
-| Console: *blocked by CORS policy* | Origin missing from `CORS_ORIGIN`, or a trailing slash / `http` vs `https` mismatch |
-| First request takes ~50s | Render free-tier cold start |
-| Render build fails, no `package.json` | Root Directory not set to `server` |
-| Server exits on boot | `NODE_ENV=production` with no `ANTHROPIC_API_KEY` — check the Render logs |
+| `404: NOT_FOUND` on the site | Root Directory not empty, or the build produced no output |
+| "The server returned an unexpected response" | The request reached the static site instead of the function — Root Directory still set to `client`, or `VITE_API_BASE_URL` set when it should be empty |
+| "Could not reach the triage service" | Function crashed on boot; check the Vercel function logs |
+| Function log: `ANTHROPIC_API_KEY ... required in production` | Environment variable not set on Vercel |
+| `FUNCTION_INVOCATION_TIMEOUT` | Exceeded 60s; see the ceiling section above |
+| `Cannot find module` in the function log | `installCommand` did not install `server/` dependencies; check the build log |
 
-Render logs the origin of any request it blocks
-(`CORS: blocked request from origin ...`), which is the fastest way to spot a
-mismatch between what the browser sends and what the allowlist contains.
+Function logs are under **Deployments → the deployment → Functions**. The server
+logs the reason for every 500 it returns, so the cause is usually one line.
+
+---
+
+## Splitting them apart later
+
+If the API outgrows a function — longer runtimes, background work, websockets —
+the pieces are already in place:
+
+1. Deploy `server/` to a host that runs a process (Render, Fly, Railway).
+   Root directory `server`, build `npm ci`, start `npm start`, health
+   check `/health`.
+2. Set `CORS_ORIGIN` there to this app's origin. Entries may contain a single
+   `*` matching one DNS label, which covers Vercel preview URLs without
+   allowing every `*.vercel.app` site.
+3. Set `VITE_API_BASE_URL` on Vercel to the new host and **redeploy**, since
+   Vite bakes that value in at build time.
+
+No application code changes.
 
 ---
 
