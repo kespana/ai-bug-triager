@@ -1,0 +1,6 @@
+# Nothing here is needed to build the site or run the function; excluding it
+# keeps the upload small and the dependency trace clean.
+tests
+docs
+.github
+.claude

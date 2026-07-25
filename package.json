@@ -1,0 +1,17 @@
+{
+  "name": "ai-bug-triager",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI bug triage system — Express API and React frontend, deployed together on Vercel",
+  "//": "This root manifest exists for the deployment, not for dependencies. Those stay in client/ and server/, which are installed separately by vercel.json's installCommand. `type: module` matters: Node resolves a file's module system from the nearest package.json, and without it api/triage.js would be read as CommonJS and fail on its import statement.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "npm --prefix client run dev",
+    "dev:api": "npm --prefix server run dev",
+    "build": "npm --prefix client run build",
+    "contrast": "npm --prefix client run contrast"
+  }
+}
