@@ -35,7 +35,7 @@ export default function AppHeader({ appearance, onToggleAppearance }) {
       <header className={styles.header}>
         <div>
           <h1 className={styles.title}>Bug Triage</h1>
-          <p className={styles.subtitle}>Paste a bug report and let AI do the rest</p>
+          <p className={styles.subtitle}>Paste a bug report and let AI do the rest!</p>
         </div>
         <AppearanceToggle appearance={appearance} onToggle={onToggleAppearance} />
       </header>
