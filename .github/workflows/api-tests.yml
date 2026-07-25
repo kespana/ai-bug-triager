@@ -25,21 +25,27 @@ jobs:
 
       - name: Start server
         working-directory: server
-        run: node src/index.js &
+        run: node src/index.js > "$RUNNER_TEMP/server.log" 2>&1 &
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           ANTHROPIC_BASE_URL: ${{ secrets.ANTHROPIC_BASE_URL }}
           PORT: 3000
 
       - name: Wait for server to be ready
-        run: npx wait-on http://localhost:3000
+        run: npx wait-on http://localhost:3000/health --timeout 60000
 
       - name: Install Bruno CLI
         run: npm install -g @usebruno/cli
 
       - name: Run Bruno tests
-        run: bru run --env ci
+        # Runs the full suite, including "live" tests that call the Anthropic
+        # gateway (gateway.sei.moe), which is reachable from GitHub Actions.
+        run: bru run --env ci --reporter-html results.html
         working-directory: tests/bruno
+
+      - name: Print server logs
+        if: always()
+        run: cat "$RUNNER_TEMP/server.log" || true
 
       - name: Upload test results
         uses: actions/upload-artifact@v4

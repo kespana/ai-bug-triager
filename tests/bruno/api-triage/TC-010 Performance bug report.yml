@@ -2,6 +2,8 @@ info:
   name: TC-010 Performance bug report
   type: http
   seq: 10
+  tags:
+    - live
 
 http:
   method: POST

@@ -2,6 +2,8 @@ info:
   name: TC-005 Wrong Content-Type
   type: http
   seq: 5
+  tags:
+    - live
 
 http:
   method: POST

@@ -2,6 +2,8 @@ info:
   name: TC-001 Happy Path
   type: http
   seq: 1
+  tags:
+    - live
 
 http:
   method: POST
