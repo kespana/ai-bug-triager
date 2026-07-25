@@ -64,21 +64,39 @@ In the Vercel project:
 
 Under **Settings → Environment Variables**:
 
+Set exactly two, in **both** the Production and Preview scopes:
+
 | Key | Value |
 | --- | --- |
 | `ANTHROPIC_API_KEY` | your key |
 | `ANTHROPIC_BASE_URL` | your gateway URL |
-| `NODE_ENV` | `production` |
 
 The repository contains no `.env` file — it is gitignored — so these must be
-entered here.
+entered here. Marking the key **Sensitive** is recommended; note that Vercel
+then refuses to add it to the Development scope, which is fine because nothing
+reads that scope unless you run `vercel dev`.
 
-Do **not** set `VITE_API_BASE_URL`. Empty means same-origin, which is what this
-layout wants. Setting it points the browser at some other host.
+### Do not set these
 
-Do **not** set `CORS_ORIGIN`. Nothing is cross-origin. The allowlist code stays
-in the server so that splitting the API onto its own host later is a
-configuration change rather than a rewrite.
+**`NODE_ENV`.** Vercel already sets it to `production` for both Production and
+Preview deployments. Setting it *yourself* additionally applies it to the build
+step, where `npm ci` interprets it as `--omit=dev` and skips devDependencies.
+Vite lives in the client's devDependencies, so the build then fails with vite
+not found. Verified: `NODE_ENV=production npm ci` in `client/` installs no vite.
+
+**`VITE_API_BASE_URL`.** Empty means same-origin, which is what this layout
+wants. Setting it points the browser at some other host.
+
+**`CORS_ORIGIN`.** Nothing is cross-origin. The allowlist code stays in the
+server so that splitting the API onto its own host later is a configuration
+change rather than a rewrite.
+
+### Environment variables apply from the next build onward
+
+Vercel captures variables into a deployment when it is built. Adding or changing
+one does **not** affect deployments that already exist — those keep the values
+they were built with, forever. After any change here, trigger a fresh
+deployment *of the branch you are testing*, or the change has no effect.
 
 ---
 
@@ -130,6 +148,14 @@ If genuine responses start exceeding 20s, raise `timeout` and lower
 | Function log: `ANTHROPIC_API_KEY ... required in production` | Environment variable not set on Vercel |
 | `FUNCTION_INVOCATION_TIMEOUT` | Exceeded 60s; see the ceiling section above |
 | `Cannot find module` in the function log | `installCommand` did not install `server/` dependencies; check the build log |
+| Build fails with `vite: not found` | `NODE_ENV=production` is set as a project variable, so `npm ci` skipped devDependencies. Delete the variable |
+| 404 on a preview you just redeployed | Redeployed the wrong branch. Each branch gets its own preview, and redeploying pushes that branch's deployment to the top of the list, so "redeploy the newest" keeps hitting the same one. Check the `…-git-<branch>-…` alias |
+
+Vercel's deployment list mixes branches together. `vercel ls <project>` plus
+`vercel inspect <url>` shows the `…-git-<branch>-…` alias for each, which is the
+reliable way to tell which branch a deployment actually came from. Build
+duration is a useful smell too: a branch with nothing to build finishes in a
+couple of seconds.
 
 Function logs are under **Deployments → the deployment → Functions**. The server
 logs the reason for every 500 it returns, so the cause is usually one line.
