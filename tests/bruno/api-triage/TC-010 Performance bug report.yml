@@ -15,7 +15,8 @@ http:
     type: json
     data: |-
       {
-        "bugReport": "The dashboard takes over 30 seconds to load when there are more than 1000 records."
+        "bugReport": "The dashboard takes over 30 seconds to load when there are more than 1000 records.",
+        "sessionId": "{{SESSION_ID}}"
       }
   auth: inherit
 

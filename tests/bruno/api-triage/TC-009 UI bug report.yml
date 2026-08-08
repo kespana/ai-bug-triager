@@ -15,7 +15,8 @@ http:
     type: json
     data: |-
       {
-        "bugReport": "The footer on mobile Safari is misaligned and overlaps the content below it."
+        "bugReport": "The footer on mobile Safari is misaligned and overlaps the content below it.",
+        "sessionId": "{{SESSION_ID}}"
       }
   auth: inherit
 

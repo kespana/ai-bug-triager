@@ -1,0 +1,41 @@
+info:
+  name: TC-013 Malformed sessionId
+  type: http
+  seq: 13
+
+http:
+  method: POST
+  url: http://localhost:3000/api/triage
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "bugReport": "Created customer record is not showing up at the customer dashboard.",
+        "sessionId": "not-a-uuid"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // TC-013 Malformed sessionId
+
+        test("should return 400", function () {
+          expect(res.getStatus()).to.equal(400);
+        });
+
+        test("should return the correct error message", function () {
+          const data = res.getBody();
+          expect(data).to.have.property("error");
+          expect(data.error).to.equal("sessionId is required and must be a valid UUID.");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

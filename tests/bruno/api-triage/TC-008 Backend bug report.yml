@@ -15,7 +15,8 @@ http:
     type: json
     data: |-
       {
-        "bugReport": "Clicking submit on the checkout page does nothing and the console shows a 500 error."
+        "bugReport": "Clicking submit on the checkout page does nothing and the console shows a 500 error.",
+        "sessionId": "{{SESSION_ID}}"
       }
   auth: inherit
 
