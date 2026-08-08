@@ -8,7 +8,7 @@ category, severity, summary and suggested fix.
 ```
 client/    React 19 + Vite 8, CSS Modules. No other runtime dependencies.
 server/    Express, layered: routes → controllers → services
-api/       Vercel function wrapping the Express app
+api/       Vercel functions wrapping the Express app — one file per API path
 tests/     Bruno API suite, runs in GitHub Actions against a live LLM
 docs/      Architecture, deployment, ADRs
 ```
@@ -120,6 +120,18 @@ configuration change, not a rewrite.
 ## Deployment
 
 One Vercel project serves both. Full guide: `docs/DEPLOYMENT.md`.
+
+**Every API path needs its own file in `api/`.** Vercel routes by filesystem, so
+adding a route to `app.js` is *not* enough — a path with no matching file never
+reaches Express and falls through to the static build, returning HTML. **Local
+development cannot catch this**, because the Vite dev proxy forwards every
+`/api/*` path to the one Express server; the split only exists when deployed.
+This shipped once: `GET /api/history` existed in Express, had no `api/history.js`,
+and the client's history load silently failed against a page of HTML while
+`POST /api/triage` worked fine. Each file is the same one-line re-export.
+
+`/health` has no function and so is unreachable on Vercel. That is fine — it
+exists for CI's readiness probe against a locally started server.
 
 Settings that must not drift:
 
