@@ -125,8 +125,16 @@ Settings that must not drift:
 
 - **Root Directory: empty.** Setting it to `client` hides `api/` and `server/`,
   and every API request falls through to the static 404 page.
-- **Environment variables: `ANTHROPIC_API_KEY` and `ANTHROPIC_BASE_URL` only**,
-  in both Production and Preview scopes.
+- **Environment variables: `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL` and
+  `DATABASE_URL` only.** The two `ANTHROPIC_*` carry the same value in
+  Production and Preview. `DATABASE_URL` deliberately does **not** — Production
+  points at the Neon production branch, Preview at a non-production branch, so
+  preview deployments and CI cannot write into real data. Same variable name,
+  different value per scope.
+- **Vercel captures variables into a deployment when it is built.** Changing one
+  does nothing to deployments that already exist. After any change, trigger a
+  fresh build *of the branch you are testing* — not production, not "the newest
+  deployment".
 - **Never set `NODE_ENV`.** Vercel sets it at runtime already. Setting it
   manually also applies it to the build, where npm treats it as `--omit=dev` and
   skips devDependencies — Vite is one, so the build fails with vite not found.
