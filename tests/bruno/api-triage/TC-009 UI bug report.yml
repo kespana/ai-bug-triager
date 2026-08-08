@@ -7,7 +7,7 @@ info:
 
 http:
   method: POST
-  url: http://localhost:3000/api/triage
+  url: "{{BASE_URL}}/api/triage"
   headers:
     - name: Content-Type
       value: application/json
@@ -15,7 +15,8 @@ http:
     type: json
     data: |-
       {
-        "bugReport": "The footer on mobile Safari is misaligned and overlaps the content below it."
+        "bugReport": "The footer on mobile Safari is misaligned and overlaps the content below it.",
+        "sessionId": "{{SESSION_ID}}"
       }
   auth: inherit
 

@@ -1,0 +1,40 @@
+info:
+  name: TC-012 Missing sessionId
+  type: http
+  seq: 12
+
+http:
+  method: POST
+  url: "{{BASE_URL}}/api/triage"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "bugReport": "Created customer record is not showing up at the customer dashboard."
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // TC-012 Missing sessionId
+
+        test("should return 400", function () {
+          expect(res.getStatus()).to.equal(400);
+        });
+
+        test("should return the correct error message", function () {
+          const data = res.getBody();
+          expect(data).to.have.property("error");
+          expect(data.error).to.equal("sessionId is required and must be a valid UUID.");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

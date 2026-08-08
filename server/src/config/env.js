@@ -10,6 +10,7 @@ const config = {
   port: parseInt(process.env.PORT || '3000', 10),
   anthropicApiKey: process.env.ANTHROPIC_API_KEY,
   anthropicBaseUrl: process.env.ANTHROPIC_BASE_URL,
+  databaseUrl: process.env.DATABASE_URL,
   // Comma-separated list of browser origins allowed to call this API.
   // Entries may contain a single `*` matching one DNS label, which covers
   // Vercel preview URLs. See config/cors.js.
@@ -23,6 +24,10 @@ if (config.nodeEnv === 'production' && !config.anthropicApiKey) {
   throw new Error('ANTHROPIC_API_KEY environment variable is required in production');
 }
 
+if (config.nodeEnv === 'production' && !config.databaseUrl) {
+  throw new Error('DATABASE_URL environment variable is required in production');
+}
+
 // Informational, and expected in the single-deployment layout where the
 // frontend ships from this same origin. It only indicates a problem if a
 // frontend is deployed somewhere else, in which case the browser would reject
@@ -30,7 +35,7 @@ if (config.nodeEnv === 'production' && !config.anthropicApiKey) {
 if (config.nodeEnv === 'production' && config.corsOrigins.length === 0) {
   console.info(
     'CORS_ORIGIN is not set; accepting same-origin requests only. ' +
-      'Expected when the frontend is served from this deployment.'
+    'Expected when the frontend is served from this deployment.'
   );
 }
 

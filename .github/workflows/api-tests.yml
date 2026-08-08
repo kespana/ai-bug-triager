@@ -12,10 +12,10 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
 
@@ -29,6 +29,10 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           ANTHROPIC_BASE_URL: ${{ secrets.ANTHROPIC_BASE_URL }}
+          # Points at a non-production Neon branch. The happy-path tests persist
+          # a row each, so pointing this at production would fill it with test
+          # reports on every push. Reset the branch from its parent to clear them.
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
           PORT: 3000
 
       - name: Wait for server to be ready
@@ -48,7 +52,7 @@ jobs:
         run: cat "$RUNNER_TEMP/server.log" || true
 
       - name: Upload test results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: bruno-test-results

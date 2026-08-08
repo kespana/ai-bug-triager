@@ -29,7 +29,8 @@ const MODES = [
  * regardless of how it arrived, so dropping a file populates the textarea and
  * switching back to Text lets you edit it before analysing.
  *
- * @param {(report: string) => void} onAnalyse
+ * @param {(report: string) => Promise<boolean>} onAnalyse - resolves true when
+ *   the analysis succeeded, which is what clears the box.
  * @param {boolean} isLoading - owned by App; a request is in flight.
  */
 export default function InputPanel({ onAnalyse, isLoading }) {
@@ -44,11 +45,19 @@ export default function InputPanel({ onAnalyse, isLoading }) {
   const canSubmit = text.trim().length > 0 && !isLoading;
   const characterCount = text.length;
 
-  function submit() {
+  async function submit() {
     if (!canSubmit) return;
     // Trimmed here so the backend's "cannot be empty" rule and this button's
     // enabled state agree on what counts as empty.
-    onAnalyse(text.trim());
+    const succeeded = await onAnalyse(text.trim());
+
+    // Cleared on success only. Clearing when the button is pressed would throw
+    // the user's text away whenever the request fails, and a failed analysis is
+    // exactly when they most want it back.
+    if (succeeded) {
+      setText('');
+      setFileName('');
+    }
   }
 
   function handleSubmit(event) {

@@ -3,6 +3,7 @@ import cors from 'cors';
 import config from './config/env.js';
 import { createCorsDelegate } from './config/cors.js';
 import { triageRouter } from './routes/triage.routes.js';
+import { historyRouter } from './routes/history.routes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 /**
@@ -29,6 +30,8 @@ app.get('/health', (req, res) => {
 // cross-origin request. Kept so splitting the two back apart stays a config
 // change rather than a code change.
 app.use(cors(createCorsDelegate(config)));
+
+app.use('/api', historyRouter);
 
 app.use('/api', triageRouter);
 

@@ -7,7 +7,7 @@ info:
 
 http:
   method: POST
-  url: http://localhost:3000/api/triage
+  url: "{{BASE_URL}}/api/triage"
   headers:
     - name: Content-Type
       value: application/json
@@ -15,7 +15,8 @@ http:
     type: json
     data: |-
       {
-        "bugReport": "When I click submit on the checkout page, nothing happens and the console shows a 500 error."
+        "bugReport": "When I click submit on the checkout page, nothing happens and the console shows a 500 error.",
+        "sessionId": "{{SESSION_ID}}"
       }
   auth: inherit
 
@@ -23,8 +24,6 @@ runtime:
   scripts:
     - type: tests
       code: |-
-        // TC-001 Happy Path
-
         // TC-001 Happy Path
 
         test("should return 200", function () {

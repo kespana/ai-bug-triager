@@ -7,7 +7,7 @@ info:
 
 http:
   method: POST
-  url: http://localhost:3000/api/triage
+  url: "{{BASE_URL}}/api/triage"
   headers:
     - name: Content-Type
       value: application/json
@@ -15,7 +15,8 @@ http:
     type: json
     data: |-
       {
-        "bugReport": "Checkout page hangs indefinitely on the payment step for all users. Orders are being charged but never recorded in the database, so customers are billed with no order created. Started roughly 20 minutes ago."
+        "bugReport": "Checkout page hangs indefinitely on the payment step for all users. Orders are being charged but never recorded in the database, so customers are billed with no order created. Started roughly 20 minutes ago.",
+        "sessionId": "{{SESSION_ID}}"
       }
   auth: inherit
 

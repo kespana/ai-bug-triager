@@ -7,7 +7,7 @@ info:
 
 http:
   method: POST
-  url: http://localhost:3000/api/triage
+  url: "{{BASE_URL}}/api/triage"
   headers:
     - name: Content-Type
       value: application/json
@@ -15,7 +15,8 @@ http:
     type: json
     data: |-
       {
-        "bugReport": "The dashboard takes over 30 seconds to load when there are more than 1000 records."
+        "bugReport": "The dashboard takes over 30 seconds to load when there are more than 1000 records.",
+        "sessionId": "{{SESSION_ID}}"
       }
   auth: inherit
 

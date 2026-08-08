@@ -1,0 +1,42 @@
+info:
+  name: TC-015 History for an unused session
+  type: http
+  seq: 15
+
+http:
+  method: GET
+  url: "{{BASE_URL}}/api/history?sessionId={{EMPTY_SESSION_ID}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // TC-015 History for an unused session
+        //
+        // EMPTY_SESSION_ID is a valid uuid that nothing ever writes to, so this
+        // is the "new visitor" case. It must be a 200 with an empty array, not
+        // a 404 and not an error: having no history is the normal state on a
+        // first visit, and the frontend renders `history.length === 0` rather
+        // than handling a failure.
+
+        test("should return 200, not an error", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("should return an empty reports array", function () {
+          const data = res.getBody();
+          expect(data).to.have.property("reports");
+          expect(data.reports).to.be.an("array");
+          expect(data.reports.length).to.equal(0);
+        });
+
+        test("should not return an error field", function () {
+          expect(res.getBody()).to.not.have.property("error");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

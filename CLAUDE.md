@@ -8,7 +8,7 @@ category, severity, summary and suggested fix.
 ```
 client/    React 19 + Vite 8, CSS Modules. No other runtime dependencies.
 server/    Express, layered: routes → controllers → services
-api/       Vercel function wrapping the Express app
+api/       Vercel functions wrapping the Express app — one file per API path
 tests/     Bruno API suite, runs in GitHub Actions against a live LLM
 docs/      Architecture, deployment, ADRs
 ```
@@ -40,17 +40,33 @@ They require the server running on :3000 and make real LLM calls.
 ## The API contract is fixed
 
 ```
-POST /api/triage   { "bugReport": string }
+POST /api/triage   { "bugReport": string, "sessionId": string (UUID) }
   200 { category: "ui|backend|performance|data|other",
         severity: "critical|high|medium|low",
         summary: string, suggested_fix: string }
   400 { "error": "bugReport is required and cannot be empty." }
+  400 { "error": "sessionId is required and must be a valid UUID." }
   500 { "error": "Something went wrong processing the bug report. Please try again." }
+
+GET  /api/history?sessionId=<uuid>
+  200 { reports: [ { id, bug_report, category, severity,
+                     summary, suggested_fix, created_at } ] }
+  400 { "error": "sessionId is required and must be a valid UUID." }
 
 GET  /health       200 { "status": "ok" }
 ```
 
 Do not change these shapes without updating the Bruno suite, which asserts them.
+
+`reports` is newest first and is `[]` — not an error — when a session has no
+rows. `id` arrives from the driver as a **string**, and `created_at` as a
+`Date` that serialises to ISO. Neither response echoes `session_id`: the client
+sent it, so returning it carries no information.
+
+**`bugReport` is validated before `sessionId`, and the order is load-bearing.**
+Bruno TC-002/003/004/007 send no `sessionId` and assert the exact `bugReport`
+message. Swap the two guards and those four fail — not because bugReport
+handling broke, but because they would hit the sessionId check first.
 
 ## Things that are the way they are for a reason
 
@@ -78,6 +94,17 @@ validation and surfaced as a 500. Bruno TC-011 guards this.
 Vercel's 60s function ceiling with room to return a real error. Keep
 `(maxRetries + 1) × timeout` well under 60s.
 
+**A failed database write fails the whole request.** `triage.controller.js`
+awaits `insertBugReport` before responding, so a database problem surfaces as a
+500 rather than a 200 with a silently unsaved report. Deliberate: never lose
+data quietly, at the cost of a database blip breaking triage.
+
+**Bruno YAML environments need a list, not a map.** `variables:` takes
+`- name: / value: / enabled:` entries. A map silently resolves to nothing and
+sends the literal `{{VAR}}` over the wire. Run the suite with
+`npx --yes @usebruno/cli@latest run --env ci`; each full run writes 5 rows to
+the real database and does not clean up, so never assert an exact row count.
+
 **Severity badge label colours deviate from the design reference.** The
 specified colours fail WCAG AA against their own 15% fills. See
 `docs/adr/0001-severity-badge-label-contrast.md`. Verify with:
@@ -94,12 +121,32 @@ configuration change, not a rewrite.
 
 One Vercel project serves both. Full guide: `docs/DEPLOYMENT.md`.
 
+**Every API path needs its own file in `api/`.** Vercel routes by filesystem, so
+adding a route to `app.js` is *not* enough — a path with no matching file never
+reaches Express and falls through to the static build, returning HTML. **Local
+development cannot catch this**, because the Vite dev proxy forwards every
+`/api/*` path to the one Express server; the split only exists when deployed.
+This shipped once: `GET /api/history` existed in Express, had no `api/history.js`,
+and the client's history load silently failed against a page of HTML while
+`POST /api/triage` worked fine. Each file is the same one-line re-export.
+
+`/health` has no function and so is unreachable on Vercel. That is fine — it
+exists for CI's readiness probe against a locally started server.
+
 Settings that must not drift:
 
 - **Root Directory: empty.** Setting it to `client` hides `api/` and `server/`,
   and every API request falls through to the static 404 page.
-- **Environment variables: `ANTHROPIC_API_KEY` and `ANTHROPIC_BASE_URL` only**,
-  in both Production and Preview scopes.
+- **Environment variables: `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL` and
+  `DATABASE_URL` only.** The two `ANTHROPIC_*` carry the same value in
+  Production and Preview. `DATABASE_URL` deliberately does **not** — Production
+  points at the Neon production branch, Preview at a non-production branch, so
+  preview deployments and CI cannot write into real data. Same variable name,
+  different value per scope.
+- **Vercel captures variables into a deployment when it is built.** Changing one
+  does nothing to deployments that already exist. After any change, trigger a
+  fresh build *of the branch you are testing* — not production, not "the newest
+  deployment".
 - **Never set `NODE_ENV`.** Vercel sets it at runtime already. Setting it
   manually also applies it to the build, where npm treats it as `--omit=dev` and
   skips devDependencies — Vite is one, so the build fails with vite not found.

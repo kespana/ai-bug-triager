@@ -1,0 +1,59 @@
+info:
+  name: TC-014 History returns this session's reports
+  type: http
+  seq: 14
+
+http:
+  method: GET
+  url: "{{BASE_URL}}/api/history?sessionId={{SESSION_ID}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // TC-014 History returns this session's reports
+        //
+        // Depends on the triage tests above having run in the same invocation:
+        // they are what put rows under SESSION_ID. Asserts "at least one"
+        // rather than an exact count, because every suite run adds five more
+        // and they are never cleaned up.
+
+        test("should return 200", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("should return a reports array with at least one report", function () {
+          const data = res.getBody();
+          expect(data).to.have.property("reports");
+          expect(data.reports).to.be.an("array");
+          expect(data.reports.length).to.be.at.least(1);
+        });
+
+        test("each report has the documented fields", function () {
+          const report = res.getBody().reports[0];
+          expect(report).to.have.property("id");
+          expect(report).to.have.property("bug_report");
+          expect(report).to.have.property("category");
+          expect(report).to.have.property("severity");
+          expect(report).to.have.property("summary");
+          expect(report).to.have.property("suggested_fix");
+          expect(report).to.have.property("created_at");
+        });
+
+        test("should not leak session_id", function () {
+          const report = res.getBody().reports[0];
+          expect(report).to.not.have.property("session_id");
+        });
+
+        test("should return reports newest first", function () {
+          const times = res.getBody().reports.map((r) => new Date(r.created_at).getTime());
+          const sorted = [...times].sort((a, b) => b - a);
+          expect(times).to.deep.equal(sorted);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
