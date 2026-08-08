@@ -6,7 +6,7 @@ category, severity, summary and suggested fix.
 ## Layout
 
 ```
-client/    React 19 + Vite 8, CSS Modules. No other runtime dependencies.
+client/    React 19 + Vite 8, CSS Modules. Only runtime dep: @vercel/analytics.
 server/    Express, layered: routes → controllers → services
 api/       Vercel functions wrapping the Express app — one file per API path
 tests/     Bruno API suite, runs in GitHub Actions against a live LLM
@@ -116,6 +116,23 @@ npm --prefix client run contrast
 **CORS code exists but is inert.** Frontend and API deploy to one origin, so
 nothing is cross-origin. It is kept so splitting them apart later is a
 configuration change, not a rewrite.
+
+**Vercel Web Analytics imports `@vercel/analytics/react`, not `/next`.** The
+snippet in the Vercel dashboard assumes Next.js; this client is Vite. It is
+mounted in `main.jsx` beside `<App />` because it renders no DOM.
+
+`mode` is passed explicitly from `import.meta.env.PROD`. The package's
+auto-detection reads `process.env.NODE_ENV`, which does not exist in a Vite
+browser bundle — the read is wrapped in a try/catch upstream so it does not
+throw, it just falls through to `"production"`. Locally that means requesting
+`/_vercel/insights/script.js`, a path only the deployed platform serves, and
+logging a 404. With the flag, dev loads the debug script instead and reports
+events to the console without sending them.
+
+Collection is served by Vercel at `/_vercel/insights/*`, injected at the edge —
+there is no file in `api/` for it and none is needed. It requires Web Analytics
+to be **enabled for the project in the dashboard**; the package alone does not
+turn it on, and until it is, the deployed script 404s the same way dev would.
 
 ## Deployment
 
