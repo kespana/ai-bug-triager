@@ -34,6 +34,38 @@ export function createAnalysis(report, result) {
   };
 }
 
+/**
+ * The same shape, rebuilt from a stored row returned by GET /api/history.
+ *
+ * This is the second half of the boundary described above: `createAnalysis`
+ * normalises a fresh API response, this normalises a persisted row, and every
+ * component downstream consumes one `Analysis` type without knowing which it
+ * came from.
+ *
+ * Two conversions are doing real work:
+ *   - `id` is the database's own identifier, a string like "38" rather than a
+ *     uuid. It is only ever a React key and a history lookup, so any stable
+ *     unique string will do.
+ *   - `created_at` arrives as an ISO string, but `createdAt` is epoch
+ *     milliseconds everywhere else in this app. Converting here keeps a single
+ *     type, so `formatTimestamp` and any future sort cannot be handed two.
+ *
+ * @param {{id: string, bug_report: string, category: string, severity: string,
+ *   summary: string, suggested_fix: string, created_at: string}} row
+ * @returns {Analysis}
+ */
+export function analysisFromRow(row) {
+  return {
+    id: row.id,
+    createdAt: new Date(row.created_at).getTime(),
+    report: row.bug_report,
+    category: row.category,
+    severity: row.severity,
+    summary: row.summary,
+    suggestedFix: row.suggested_fix,
+  };
+}
+
 function isSameDay(a, b) {
   return (
     a.getFullYear() === b.getFullYear() &&

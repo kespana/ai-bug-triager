@@ -1,12 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import AppHeader from './components/AppHeader.jsx';
 import EmptyState from './components/EmptyState.jsx';
 import ErrorBanner from './components/ErrorBanner.jsx';
 import HistoryList from './components/HistoryList.jsx';
 import InputPanel from './components/InputPanel.jsx';
 import ResultsCard from './components/ResultsCard.jsx';
-import { requestTriage, TriageError } from './api/triage.js';
-import { createAnalysis } from './lib/analysis.js';
+import { requestHistory, requestTriage, TriageError } from './api/triage.js';
+import { analysisFromRow, createAnalysis } from './lib/analysis.js';
 import { categoryLabel, severityLabel } from './lib/triageVocabulary.js';
 import { useAppearance } from './hooks/useAppearance.js';
 import styles from './App.module.css';
@@ -40,6 +40,10 @@ const UNKNOWN_ERROR = 'Something went wrong. Please try again.';
  * and the drag state. Nothing outside InputPanel reads them, so lifting them
  * would only cause the results card and history list to re-render on every
  * keystroke.
+ *
+ * History is now server-backed. It is seeded once on mount from
+ * GET /api/history and appended to locally after each successful analysis, so
+ * the list survives a reload without a round trip per render.
  */
 export default function App() {
   const { appearance, toggleAppearance } = useAppearance();
@@ -51,6 +55,45 @@ export default function App() {
 
   const currentAnalysis = history.find((analysis) => analysis.id === selectedId) ?? null;
 
+  // Seed history from the server once, on mount.
+  //
+  // `[]` deps: this session's id does not change while the tab is open, so
+  // there is nothing to re-run on.
+  //
+  // The `ignore` flag is the standard guard for an async effect. StrictMode
+  // mounts twice in development, so without it two responses race to call
+  // setHistory, and on a real unmount a late response would write to a gone
+  // component. The cleanup makes the first result a no-op instead.
+  //
+  // A failure is swallowed to the console rather than shown. `error` means
+  // "your analysis request failed" and renders a banner over the results
+  // column; a missing history list blocks nothing the user is trying to do,
+  // so an alarming banner would overstate it. The list simply stays empty.
+  useEffect(() => {
+    let ignore = false;
+
+    requestHistory()
+      .then((rows) => {
+        if (ignore) return;
+        setHistory(rows.map(analysisFromRow));
+      })
+      .catch((caught) => {
+        if (ignore) return;
+        console.error('Could not load history:', caught);
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  /**
+   * Returns whether the analysis succeeded, which InputPanel uses to decide
+   * whether to clear the box. App cannot clear it directly — the draft text is
+   * InputPanel's own state — so the outcome has to travel back as a value.
+   *
+   * @returns {Promise<boolean>}
+   */
   async function handleAnalyse(report) {
     setIsLoading(true);
     setError(null);
@@ -61,11 +104,13 @@ export default function App() {
 
       setHistory((previous) => [analysis, ...previous]);
       setSelectedId(analysis.id);
+      return true;
     } catch (caught) {
       // TriageError messages are already written for a person to read; anything
       // else is a bug in this app and gets a generic message instead of leaking
       // an internal stack message into the UI.
       setError(caught instanceof TriageError ? caught.message : UNKNOWN_ERROR);
+      return false;
     } finally {
       setIsLoading(false);
     }
